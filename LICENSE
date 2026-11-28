@@ -1,0 +1,26 @@
+worklaude
+Copyright (c) 2026 bryanverlinden (https://github.com/bryanverlinden). All rights reserved.
+
+This repository is published so people can install and test the worklaude plugin.
+It is NOT open source.
+
+You may:
+  - install the plugin from this repository and run it on your own computer,
+    for your own personal, non-commercial use;
+  - share the images it generates about your own Claude usage.
+
+You may not, without prior written permission from the copyright holder:
+  - copy, fork for redistribution, republish or sell this code, its designs,
+    the worklaude name or the worklaude logo, in whole or in part;
+  - modify this code and distribute the result, or build derivative products
+    or services from it.
+
+Forking on GitHub is allowed only as far as GitHub's Terms of Service require;
+it grants no further rights.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED. IN NO EVENT SHALL THE COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM,
+DAMAGES OR OTHER LIABILITY ARISING FROM THE USE OF THE SOFTWARE.
+
+worklaude is an unofficial project and is not affiliated with or endorsed by
+Anthropic. "Claude" is a trademark of Anthropic.

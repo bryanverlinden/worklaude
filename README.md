@@ -1,0 +1,64 @@
+# worklaude
+
+**Your Claude workout tracker.** Strava-style story cards and transparent stickers of your Claude Code sessions: tokens burned, active time, earliest and latest session, records and badges. Ready to paste into an Instagram story.
+
+> Unofficial. Not affiliated with or endorsed by Anthropic. Beta: testers welcome.
+
+## Install
+
+In a terminal, with [Claude Code](https://claude.com/claude-code) installed:
+
+```bash
+claude plugin marketplace add bryanverlinden/worklaude
+claude plugin install worklaude@worklaude
+```
+
+Then start a new Claude Code session and type:
+
+| Command | What you get |
+|---|---|
+| `/worklaude:workout` | 3 story cards and 3 transparent stickers for **Today**, **Yesterday** and **Last 7 days**, on a page with Copy and Save buttons |
+| `/worklaude:card` | One share card (PNG) for this week. `--format story` for 1080×1920 |
+| `/worklaude:stats` | A local dashboard of your week in the browser |
+
+To share: open the page, pick a period, tap **Copy**, open a new Instagram story, tap the screen and choose **Paste**.
+
+## Requirements
+
+- macOS (Linux should mostly work; Windows is untested)
+- Python 3.8+ (no extra packages; Pillow is used to trim stickers when present)
+- Google Chrome, Chromium, Edge or Brave, used headless to render the images
+- Claude Code (CLI or the Code tab in the Claude desktop app)
+
+## Privacy: what it reads and what leaves your computer
+
+worklaude reads the session files Claude Code keeps on your computer (`~/.claude/projects/**/*.jsonl`). From those it only uses **metadata**:
+
+- timestamps, model names and token counts
+- tool names, grouped into types (shell, files, browser, …)
+- Claude Code's own cost and lines-changed counters
+
+It **never** reads, stores or shows the content of your conversations, your files, project or folder names, API keys or settings. The code is short and has no network calls; you can check that yourself (or ask Claude to review `scripts/`).
+
+What leaves your computer:
+
+- **Nothing**, unless you share it. The images are created locally in `~/.claude/claude-stats/`.
+- `/worklaude:workout` asks Claude to publish the images as a **private** artifact in **your own** Claude account, so you can open them on your phone. Only the images go up, never your session files.
+- The images load the Archivo font from Google Fonts while rendering. No data about you is sent with that request.
+
+## How it counts
+
+- **Active time**: time between messages; breaks longer than 10 minutes don't count, and parallel sessions count once.
+- **Days** run from 04:00 to 04:00, so a late night counts towards the day before.
+- **Last 7 days** = the 7 full days up to and including yesterday. Today has its own tab.
+- **Tokens burned** = input + output + cache reads + cache writes, counted once per API message (subagents included).
+- **API value** = what the usage would cost at API prices, from Claude Code's own cost counter. It is not what you pay on a subscription.
+- Conversations on claude.ai (chat) are not stored on your computer, so they are not counted.
+
+## Cost
+
+The numbers and images are made by a local Python script, without any model. Claude only runs a few short steps around it (start the script, publish the page, write two lines). The commands pin a light model: Haiku for `stats` and `card`, Sonnet for `workout`.
+
+## License
+
+All rights reserved. You may install and use worklaude for yourself; you may not copy, redistribute or build on the code, designs, name or logo without written permission. See [LICENSE](LICENSE).

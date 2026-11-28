@@ -1,0 +1,15 @@
+# Design sources stay local
+brand-lab/
+
+# Generated output (the scripts write to ~/.claude/claude-stats, but just in case)
+*.png
+out/
+
+# Local settings and system files
+.claude/
+*.local.json
+.DS_Store
+__pycache__/
+*.pyc
+.env
+.env.*

@@ -1,0 +1,12 @@
+{
+  "name": "worklaude",
+  "description": "worklaude: your Claude workout tracker.",
+  "owner": { "name": "bryanverlinden", "url": "https://github.com/bryanverlinden" },
+  "plugins": [
+    {
+      "name": "worklaude",
+      "source": "./",
+      "description": "Strava-style story cards and stickers of your Claude Code sessions."
+    }
+  ]
+}
