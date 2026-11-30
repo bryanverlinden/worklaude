@@ -15,11 +15,11 @@ claude plugin install worklaude@worklaude
 
 Then start a new Claude Code session and type:
 
-| Command | What you get |
-|---|---|
-| `/worklaude:workout` | 3 story cards and 3 transparent stickers for **Today**, **Yesterday** and **Last 7 days**, on a page with Copy and Save buttons |
-| `/worklaude:card` | One share card (PNG) for this week. `--format story` for 1080×1920 |
-| `/worklaude:stats` | A local dashboard of your week in the browser |
+```
+/worklaude:workout
+```
+
+You get 3 story cards and 3 transparent stickers for **Today**, **Yesterday** and **Last 7 days**, on one page with Copy and Save buttons. Add `--period today` (or `yesterday`, `last7`) for just one period, or `--handle @you` to put your handle on the cards.
 
 To share: open the page, pick a period, tap **Copy**, open a new Instagram story, tap the screen and choose **Paste**.
 
@@ -38,7 +38,7 @@ worklaude reads the session files Claude Code keeps on your computer (`~/.claude
 - tool names, grouped into types (shell, files, browser, …)
 - Claude Code's own cost and lines-changed counters
 
-It **never** reads, stores or shows the content of your conversations, your files, project or folder names, API keys or settings. The code is short and has no network calls; you can check that yourself (or ask Claude to review `scripts/`).
+The files are parsed on your computer, but conversation content, your files, project or folder names, API keys and settings are **never kept, shown or sent anywhere**. The code is short (three Python files) and has no network calls; you can check that yourself, or ask Claude to review `scripts/`.
 
 What leaves your computer:
 
@@ -57,7 +57,7 @@ What leaves your computer:
 
 ## Cost
 
-The numbers and images are made by a local Python script, without any model. Claude only runs a few short steps around it (start the script, publish the page, write two lines). The commands pin a light model: Haiku for `stats` and `card`, Sonnet for `workout`.
+The numbers and images are made by a local Python script, without any model. Claude only runs a few short steps around it (start the script, publish the page, write two lines). The command asks for Sonnet, not Opus.
 
 ## License
 

@@ -7,14 +7,14 @@ import html
 
 esc = html.escape
 
-MARK_PATH = ("M50 24 A34 34 0 1 1 49.99 24 Z "
-             "M24 58 L33 46 L40 46 L31 58 L40 70 L33 70 Z "
-             "M51 46 L57 46 L49 70 L43 70 Z "
-             "M76 58 L67 70 L60 70 L69 58 L60 46 L67 46 Z")
+MARK_PATH = ("M50 23 A36 36 0 1 1 49.99 23 Z "
+             "M24 59 L33 47 L40 47 L31 59 L40 71 L33 71 Z "
+             "M51 47 L57 47 L49 71 L43 71 Z "
+             "M76 59 L67 71 L60 71 L69 59 L60 47 L67 47 Z")
 MARK = ('<svg viewBox="0 0 100 100" width="34" height="34" aria-hidden="true">'
         f'<path fill-rule="evenodd" d="{MARK_PATH}" fill="#FC4C02"/>'
-        '<rect x="40" y="5" width="20" height="10" rx="3" fill="#FC4C02"/>'
-        '<rect x="45.5" y="13" width="9" height="12" fill="#FC4C02"/></svg>')
+        '<rect x="35" y="11" width="30" height="9" rx="3" fill="#FC4C02"/>'
+        '<rect x="44.5" y="18" width="11" height="7" fill="#FC4C02"/><rect x="69.7" y="23.9" width="12" height="9" rx="2" transform="rotate(-50 75.7 28.4)" fill="#FC4C02"/></svg>')
 
 CSS = """
   /* Eén donkere look, gelijk aan de kaarten: Ink, Paper, Stone en het worklaude-oranje */

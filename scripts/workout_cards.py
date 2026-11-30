@@ -15,13 +15,36 @@ import html
 import json
 import math
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import claude_stats as cs  # noqa: E402
-from share_card import find_chrome, fmt_tok  # noqa: E402
+import common as cs  # noqa: E402
+
+CHROME_CANDIDATES = [
+    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+    "/Applications/Chromium.app/Contents/MacOS/Chromium",
+    "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge",
+    "/Applications/Brave Browser.app/Contents/MacOS/Brave Browser",
+]
+
+
+def find_chrome():
+    """Headless browser voor het renderen van de PNG's."""
+    for c in CHROME_CANDIDATES:
+        if os.path.exists(c):
+            return c
+    return shutil.which("google-chrome") or shutil.which("chromium")
+
+
+def fmt_tok(n):
+    for div, suf in ((1e9, "B"), (1e6, "M"), (1e3, "K")):
+        if n >= div:
+            v = n / div
+            return (f"{v:.0f}" if v >= 1000 else f"{v:.1f}").rstrip("0").rstrip(".") + suf
+    return str(int(n))
 
 IDLE = cs.IDLE_SEC
 W, H = 1080, 1920
@@ -333,18 +356,18 @@ h1 {{ font-family: {DISPLAY}; font-stretch: 75%; font-size: 108px; line-height: 
 
 BRAND = "worklaude"
 TAGLINE = "Your Claude workout tracker"
-MARK_PATH = ("M50 24 A34 34 0 1 1 49.99 24 Z "
-             "M24 58 L33 46 L40 46 L31 58 L40 70 L33 70 Z "
-             "M51 46 L57 46 L49 70 L43 70 Z "
-             "M76 58 L67 70 L60 70 L69 58 L60 46 L67 46 Z")
+MARK_PATH = ("M50 23 A36 36 0 1 1 49.99 23 Z "
+             "M24 59 L33 47 L40 47 L31 59 L40 71 L33 71 Z "
+             "M51 47 L57 47 L49 71 L43 71 Z "
+             "M76 59 L67 71 L60 71 L69 59 L60 47 L67 47 Z")
 
 
 def mark(fill, size):
     """Het worklaude-logo: volle stopwatch met </> uitgesneden, één kleur."""
     return (f'<svg viewBox="0 0 100 100" width="{size}" height="{size}" aria-hidden="true">'
             f'<path fill-rule="evenodd" d="{MARK_PATH}" fill="{fill}"/>'
-            f'<rect x="40" y="5" width="20" height="10" rx="3" fill="{fill}"/>'
-            f'<rect x="45.5" y="13" width="9" height="12" fill="{fill}"/></svg>')
+            f'<rect x="35" y="11" width="30" height="9" rx="3" fill="{fill}"/>'
+            f'<rect x="44.5" y="18" width="11" height="7" fill="{fill}"/><rect x="69.7" y="23.9" width="12" height="9" rx="2" transform="rotate(-50 75.7 28.4)" fill="{fill}"/></svg>')
 
 
 def lockup(mark_px, text_px, color="#fff", fill=ORANGE):
