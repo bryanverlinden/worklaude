@@ -25,18 +25,65 @@ import common as cs  # noqa: E402
 
 CHROME_CANDIDATES = [
     "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+    "/Applications/Google Chrome Canary.app/Contents/MacOS/Google Chrome Canary",
     "/Applications/Chromium.app/Contents/MacOS/Chromium",
     "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge",
     "/Applications/Brave Browser.app/Contents/MacOS/Brave Browser",
+    "/Applications/Vivaldi.app/Contents/MacOS/Vivaldi",
 ]
+WEBKIT_JS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "webkit_render.js")
 
 
 def find_chrome():
-    """Headless browser voor het renderen van de PNG's."""
+    """Headless Chromium-browser voor het renderen van de PNG's (optioneel op macOS: dan WebKit)."""
+    home = os.path.expanduser("~")
     for c in CHROME_CANDIDATES:
-        if os.path.exists(c):
-            return c
-    return shutil.which("google-chrome") or shutil.which("chromium")
+        for path in (c, home + c):
+            if os.path.exists(path):
+                return path
+    if sys.platform == "darwin" and shutil.which("mdfind"):
+        # Chrome op een andere plek (bv. een tweede kopie of buiten /Applications)
+        try:
+            out = subprocess.run(["mdfind", "kMDItemCFBundleIdentifier == 'com.google.Chrome'"],
+                                 capture_output=True, text=True, timeout=10).stdout.split("\n")
+            for app in out:
+                exe = os.path.join(app.strip(), "Contents", "MacOS", "Google Chrome")
+                if app.strip() and os.path.exists(exe):
+                    return exe
+        except (OSError, subprocess.SubprocessError):
+            pass
+    return shutil.which("google-chrome") or shutil.which("chromium") or shutil.which("chromium-browser")
+
+
+def render_chrome(chrome, hp, png, w, h, transparent):
+    cmd = [chrome, "--headless=new", "--disable-gpu", "--hide-scrollbars", "--no-first-run",
+           "--force-device-scale-factor=1", "--virtual-time-budget=4000",
+           f"--window-size={w},{h}", f"--screenshot={png}"]
+    if transparent:
+        cmd.append("--default-background-color=00000000")
+    with tempfile.TemporaryDirectory() as prof:
+        try:
+            r = subprocess.run(cmd + [f"--user-data-dir={prof}", "file://" + hp],
+                               capture_output=True, text=True, timeout=60)
+        except (OSError, subprocess.SubprocessError) as e:
+            return str(e)
+    return None if os.path.exists(png) else (r.stderr.strip().splitlines() or ["no image written"])[-1]
+
+
+def render_webkit(hp, png, w, h, transparent):
+    """macOS zonder Chrome: WebKit (de engine van Safari) via osascript, daarna terugschalen met sips."""
+    if sys.platform != "darwin" or not shutil.which("osascript"):
+        return "WebKit is only available on macOS"
+    try:
+        r = subprocess.run(["osascript", "-l", "JavaScript", WEBKIT_JS, hp, png, str(w), str(h), "1" if transparent else "0"],
+                           capture_output=True, text=True, timeout=90)
+    except (OSError, subprocess.SubprocessError) as e:
+        return str(e)
+    if not os.path.exists(png):
+        return (r.stderr.strip() or r.stdout.strip() or "no image written").splitlines()[-1]
+    if shutil.which("sips"):  # Retina-schermen leveren 2x; terug naar het juiste formaat
+        subprocess.run(["sips", "-z", str(h), str(w), png], capture_output=True, timeout=30)
+    return None
 
 
 def fmt_tok(n):
@@ -396,6 +443,14 @@ def frame(idx, a, title, body, handle):
 
 def card_summary(a, p, handle):
     novels = a["out"] * 0.75 / 90000
+    # kleine hoeveelheden: pagina's (± 300 woorden) in plaats van romans (± 90.000 woorden)
+    if novels >= 1:
+        text_n, text_unit = f"{novels:.0f}", "novels'"
+    else:
+        pages = max(1, round(a["out"] * 0.75 / 300))
+        text_n, text_unit = str(pages), "pages'" if pages != 1 else "a page's"
+    d = delta(a["tokens"], p["tokens"])
+    vs_html = f'{d}<span style="margin-left:12px">{esc(a["vs"])}</span>' if d else "&nbsp;"
     # route: actieve tijd per dag x uur
     w, h = W - 168, 200
     series = a["route"]
@@ -419,7 +474,7 @@ def card_summary(a, p, handle):
     body = f"""
 <div style="margin-top:56px"><div class="k">Tokens burned</div>
   <div class="v o" style="font-size:210px;letter-spacing:-.05em;line-height:.92;margin-top:14px">{fmt_tok(a["tokens"])}</div>
-  <div class="s" style="font-size:26px">{delta(a["tokens"], p["tokens"])}<span style="margin-left:12px">{esc(a["vs"])}</span></div></div>
+  <div class="s" style="font-size:26px">{vs_html}</div></div>
 <div style="margin-top:44px"><svg width="{w}" height="{h + 44}" viewBox="0 0 {w} {h + 44}" style="overflow:visible">
   <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="{ORANGE}" stop-opacity=".45"/><stop offset="1" stop-color="{ORANGE}" stop-opacity="0"/></linearGradient></defs>
   {"".join(f'<line x1="{i / cols * w:.0f}" x2="{i / cols * w:.0f}" y1="0" y2="{h}" stroke="rgba(255,255,255,.07)" stroke-width="2"/>' for i in range(1, cols))}
@@ -432,7 +487,7 @@ def card_summary(a, p, handle):
   <div><div class="k">Effort</div><div class="v o">{a["effort"]}</div><div class="s">{delta(a["effort"], p["effort"]) or "&nbsp;"}</div></div>
 </div>
 <div class="rule" style="margin-top:60px;padding-top:40px;display:flex;align-items:baseline;gap:18px">
-  <div class="v" style="font-size:64px">≈ {novels:.0f}</div><div class="s" style="font-size:28px;margin:0">novels' worth of text written by Claude<br>({fmt_tok(a["out"])} output tokens)</div>
+  <div class="v" style="font-size:64px">≈ {text_n}</div><div class="s" style="font-size:28px;margin:0">{text_unit} worth of text written by Claude<br>({fmt_tok(a["out"])} output tokens)</div>
 </div>"""
     return frame(1, a, "Your Claude<br>workout.", body, handle)
 
@@ -615,8 +670,11 @@ def sticker_route(a):
     return sticker_page(body, 1080, 760)
 
 
+RENDER_ERRORS = []
+
+
 def render(pages, out_dir, open_after):
-    """pages: (naam, html, breedte, hoogte, transparant)"""
+    """pages: (naam, html, breedte, hoogte, transparant). Eerst Chrome, anders WebKit (macOS)."""
     chrome = find_chrome()
     paths = []
     for name, page, w, h, transparent in pages:
@@ -624,15 +682,13 @@ def render(pages, out_dir, open_after):
         with open(hp, "w", encoding="utf-8") as f:
             f.write(page)
         png = os.path.join(out_dir, name + ".png")
-        if chrome:
-            cmd = [chrome, "--headless=new", "--disable-gpu", "--hide-scrollbars", "--no-first-run",
-                   "--force-device-scale-factor=1", "--virtual-time-budget=4000",
-                   f"--window-size={w},{h}", f"--screenshot={png}"]
-            if transparent:
-                cmd.append("--default-background-color=00000000")
-            with tempfile.TemporaryDirectory() as prof:
-                subprocess.run(cmd + [f"--user-data-dir={prof}", "file://" + hp],
-                               check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=60)
+        if os.path.exists(png):
+            os.remove(png)  # geen oude afbeelding laten staan als het renderen nu mislukt
+        err = render_chrome(chrome, hp, png, w, h, transparent) if chrome else "no Chrome, Edge or Brave found"
+        if err:
+            err2 = render_webkit(hp, png, w, h, transparent)
+            if err2:
+                RENDER_ERRORS.append(f"{name}: {err} / WebKit: {err2}")
         if transparent and os.path.exists(png):
             trim_transparent(png)
         paths.append(png if os.path.exists(png) else hp)
@@ -722,6 +778,16 @@ def main():
               f"gear {a['models'][0][0] if a['models'] else '–'} · ≈${a['cost']:.0f}")
         print("  Badges: " + (", ".join(n for _, n in badges(a)) or "–"))
 
+    pngs = [x for x in all_paths if x.endswith(".png")]
+    if done and not pngs:
+        print("\nERROR: no images could be created.")
+        print("worklaude needs Google Chrome (or Edge/Brave), or macOS to render the cards.")
+        print("Fix: install Google Chrome from https://www.google.com/chrome/ and run /worklaude:workout again.")
+        for e in RENDER_ERRORS[:3]:
+            print("  detail:", e)
+        return
+    if RENDER_ERRORS:
+        print(f"Warning: {len(RENDER_ERRORS)} image(s) could not be created; first: {RENDER_ERRORS[0]}")
     if args.gallery and done:
         from gallery import gallery_html
         sections = []
@@ -731,8 +797,9 @@ def main():
                                                      ("3-records.png", "Records & gear")) if f"{key}-{f}" in base]
             stickers = [(f"{key}-{f}", l) for f, l in (("sticker-1-stats.png", "Stats"), ("sticker-2-clock.png", "Clock"),
                                                         ("sticker-3-route.png", "Route")) if f"{key}-{f}" in base]
-            sections.append({"key": key, "label": label, "date": date_label(a),
-                             "tokens": fmt_tok(a["tokens"]), "cards": cards, "stickers": stickers})
+            if cards or stickers:
+                sections.append({"key": key, "label": label, "date": date_label(a),
+                                 "tokens": fmt_tok(a["tokens"]), "cards": cards, "stickers": stickers})
         gp = os.path.join(args.out_dir, "index.html")
         with open(gp, "w", encoding="utf-8") as f:
             f.write(gallery_html(sections))

@@ -11,6 +11,7 @@ The images were just generated locally from the metadata of this user's Claude C
 
 Now do this, and reply in the user's language:
 
+0. **If the output above starts with `ERROR: no images could be created`:** stop here. Tell the user in one or two sentences that the images could not be made, and give the fix from that message. Do not publish a page, and do not try to render the images another way. If it says a period was skipped because there were no sessions, that is normal for a new user: mention it in one line.
 1. **If you have the Artifact tool:** copy only `index.html` and the `.png` files generated above (they start with `last7-`, `yesterday-` or `today-`) from `~/.claude/claude-stats/workout/` into a folder `workout` in your scratchpad directory. Publish `index.html` as a new artifact with:
    - `root`: that scratchpad folder
    - `files`: all those PNG file names

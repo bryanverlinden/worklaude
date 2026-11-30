@@ -1,6 +1,6 @@
 {
   "name": "worklaude",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Your Claude workout tracker: Strava-style story cards and stickers of your Claude Code sessions, tokens and active time.",
   "author": { "name": "bryanverlinden", "url": "https://github.com/bryanverlinden" },
   "homepage": "https://github.com/bryanverlinden/worklaude",

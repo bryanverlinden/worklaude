@@ -27,7 +27,7 @@ To share: open the page, pick a period, tap **Copy**, open a new Instagram story
 
 - macOS (Linux should mostly work; Windows is untested)
 - Python 3.8+ (no extra packages; Pillow is used to trim stickers when present)
-- Google Chrome, Chromium, Edge or Brave, used headless to render the images
+- To render the images: Google Chrome, Chromium, Edge, Brave or Vivaldi if you have one; otherwise macOS's own WebKit (the engine behind Safari) is used, which is a bit slower
 - Claude Code (CLI or the Code tab in the Claude desktop app)
 
 ## Privacy: what it reads and what leaves your computer
