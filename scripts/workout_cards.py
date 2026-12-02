@@ -15,6 +15,7 @@ import html
 import json
 import math
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -740,7 +741,21 @@ def main():
     ap.add_argument("--copy", type=int, choices=[1, 2, 3], help="zet sticker 1, 2 of 3 (afgelopen 7 dagen) op het klembord")
     ap.add_argument("--gallery", action="store_true", help="schrijf ook index.html met Copy/Save-knoppen (voor een artefact)")
     ap.add_argument("--open", action="store_true")
+    ap.add_argument("--remember-url", metavar="URL",
+                    help="onthoud het artefact, zodat /worklaude:workout en de Update-knop hetzelfde artefact bijwerken")
     args = ap.parse_args()
+
+    url_file = os.path.join(cs.OUT_DIR, "workout", "artifact-url.txt")
+    if args.remember_url:
+        url = args.remember_url.strip()
+        if not re.fullmatch(r"https://claude\.ai/(code/)?artifact/[A-Za-z0-9-]+", url):
+            print(f"ERROR: not a claude.ai artifact link: {url}")
+            return
+        os.makedirs(os.path.dirname(url_file), exist_ok=True)
+        with open(url_file, "w", encoding="utf-8") as f:
+            f.write(url + "\n")
+        print(f"Remembered: {url}")
+        return
 
     raw = collect()
     today = cs.logical_day(dt.datetime.now().astimezone())
@@ -801,10 +816,22 @@ def main():
                 sections.append({"key": key, "label": label, "date": date_label(a),
                                  "tokens": fmt_tok(a["tokens"]), "cards": cards, "stickers": stickers})
         gp = os.path.join(args.out_dir, "index.html")
+        now = dt.datetime.now()
+        script = os.path.abspath(__file__)
+        if script.startswith(cs.HOME + os.sep):
+            script = "~" + script[len(cs.HOME):]
         with open(gp, "w", encoding="utf-8") as f:
-            f.write(gallery_html(sections))
+            f.write(gallery_html(sections, made=f"{now:%a} {now.day} {now:%b}, {now:%H:%M}",
+                                 script=script, handle=args.handle))
         print(gp)
         all_paths.append(gp)
+        try:
+            with open(url_file, encoding="utf-8") as f:
+                known = f.read().strip()
+            if known:
+                print(f"Existing page: {known}")
+        except OSError:
+            pass
     else:
         for pth in all_paths:
             print(pth)

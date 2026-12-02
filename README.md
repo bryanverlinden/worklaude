@@ -23,6 +23,8 @@ You get 3 story cards and 3 transparent stickers for **Today**, **Yesterday** an
 
 To share: open the page, pick a period, tap **Copy**, open a new Instagram story, tap the screen and choose **Paste**.
 
+To refresh: the page keeps the same link every time. Run `/worklaude:workout` again, or install the page once as an app from the Claude desktop app (**Install to update** on the page) and tap **Update** there. The app runs worklaude on your Mac, so the first Update asks you to allow it to run programs. The new cards are then saved to the same page, so your phone gets them too.
+
 ## Requirements
 
 - macOS (Linux should mostly work; Windows is untested)
@@ -43,7 +45,7 @@ The files are parsed on your computer, but conversation content, your files, pro
 What leaves your computer:
 
 - **Nothing**, unless you share it. The images are created locally in `~/.claude/claude-stats/`.
-- `/worklaude:workout` asks Claude to publish the images as a **private** artifact in **your own** Claude account, so you can open them on your phone. Only the images go up, never your session files.
+- `/worklaude:workout` asks Claude to publish the images as a **private** artifact in **your own** Claude account, so you can open them on your phone. Only the images go up, never your session files. The **Update** button in the desktop app does the same: it runs the script on your Mac and saves only the new images and page to that artifact.
 - The images load the Archivo font from Google Fonts while rendering. No data about you is sent with that request.
 
 ## How it counts
