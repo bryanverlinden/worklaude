@@ -40,13 +40,20 @@ worklaude reads the session files Claude Code keeps on your computer (`~/.claude
 - tool names, grouped into types (shell, files, browser, …)
 - Claude Code's own cost and lines-changed counters
 
-The files are parsed on your computer, but conversation content, your files, project or folder names, API keys and settings are **never kept, shown or sent anywhere**. The code is short (three Python files) and has no network calls; you can check that yourself, or ask Claude to review `scripts/`.
+The files are parsed on your computer, but conversation content, your files, project or folder names, API keys and settings are **never kept, shown or sent anywhere**. The code is short (three Python files and one small macOS script) and makes no network calls of its own; you can check that yourself, or ask Claude to review `scripts/`.
 
 What leaves your computer:
 
 - **Nothing**, unless you share it. The images are created locally in `~/.claude/claude-stats/`.
 - `/worklaude:workout` asks Claude to publish the images as a **private** artifact in **your own** Claude account, so you can open them on your phone. Only the images go up, never your session files. The **Update** button in the desktop app does the same: it runs the script on your Mac and saves only the new images and page to that artifact.
 - The images load the Archivo font from Google Fonts while rendering. No data about you is sent with that request.
+
+## Security
+
+- The script starts other programs (Chrome or WebKit, `sips`, `open`) with fixed arguments, never through a shell, and only reads `~/.claude/projects`.
+- **The Update button runs worklaude on your Mac.** That is why the installed app asks to "run programs and change files". It only runs worklaude's own `scripts/workout_cards.py` from the installed plugin, with fixed options, and passes your handle as a plain argument.
+- **Never give anyone edit access to your worklaude page.** Whoever can edit the page decides what the installed app runs on your Mac. The Claude desktop app asks again after every new version of the page, and refuses this access for pages edited by people outside your organization, but don't count on clicking No: keep the page private.
+- Options typed after `/worklaude:workout` are checked: only `--period` and a plain `--handle` are passed on.
 
 ## How it counts
 

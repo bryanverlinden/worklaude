@@ -129,7 +129,33 @@ JS = """
   // ---- Update: alleen in de geinstalleerde desktop-app kan de pagina het lokale script draaien ----
   const MARK = "__MARK_PATH__";
   const RESET = ":root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}";
-  const q = s => "'" + String(s).replace(/'/g, "'\\\\''") + "'";
+  // Alleen een eenvoudige handle en alleen worklaude's eigen script mogen mee naar het programma.
+  const HANDLE_OK = /^@?[A-Za-z0-9._]{1,30}$/;
+  const scriptOk = (p, home) => typeof p === "string" && p.startsWith(home + "/") && !p.includes("..")
+    && /\\/scripts\\/workout_cards\\.py$/.test(p);
+
+  // Start worklaude zonder dat er tekst van de pagina in een shell-opdracht komt: de shell-code is vast,
+  // het script en de opties gaan als losse argumenten mee. zsh -l zorgt voor dezelfde PATH als in Terminal.
+  function runScript(desktop, script, args) {
+    return new Promise(resolve => {
+      let out = "", done = false, timer = null;
+      const finish = (code, extra) => {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        resolve({ code, out: (out + (extra ? "\\n" + extra : "")).trim() });
+      };
+      let p;
+      try {
+        p = desktop.childProcess.spawn("/bin/zsh", ["-lc", 'exec python3 "$0" "$@"', script].concat(args));
+      } catch (e) { finish(null, (e && e.message) || "could not start worklaude"); return; }
+      timer = setTimeout(() => { p.kill("SIGTERM").catch(() => {}); finish(null, "worklaude took longer than 5 minutes."); }, 300000);
+      p.stdout.on("data", c => { out += c; });
+      p.stderr.on("data", c => { out += c; });
+      p.on("error", e => finish(null, (e && e.message) || "could not start worklaude"));
+      p.on("exit", code => finish(code));
+    });
+  }
   const say = (text, ok) => {
     const m = document.getElementById("update-msg");
     if (!m) return;
@@ -166,7 +192,10 @@ JS = """
       vers.forEach(v => tries.push(cache + "/" + v + "/scripts/workout_cards.py"));
     } catch (e) { /* geen cache-map */ }
     tries.push(home + "/.claude/plugins/marketplaces/worklaude/scripts/workout_cards.py");
-    for (const p of tries) { try { if (await desktop.fs.exists(p)) return p; } catch (e) { /* volgende */ } }
+    for (const p of tries) {
+      if (!scriptOk(p, home)) continue;
+      try { if (await desktop.fs.exists(p)) return p; } catch (e) { /* volgende */ }
+    }
     return null;
   }
 
@@ -195,9 +224,9 @@ JS = """
       const script = await findScript(desktop, home);
       if (!script) throw new Error("worklaude is not installed in Claude Code on this Mac. Install the plugin and run /worklaude:workout once.");
       const handle = (document.getElementById("update").dataset.handle || "").trim();
-      const args = ["python3", script, "--gallery"].concat(handle ? ["--handle", handle] : []);
-      const r = await desktop.childProcess.exec("/bin/zsh -lc " + q(args.map(q).join(" ")), { timeout: 300000 });
-      const out = ((r.stdout || "") + "\\n" + (r.stderr || "")).trim();
+      const args = ["--gallery"].concat(HANDLE_OK.test(handle) ? ["--handle", handle] : []);
+      const r = await runScript(desktop, script, args);
+      const out = r.out;
       if (r.code !== 0 || /ERROR: no images/.test(out)) {
         const lines = out.split("\\n").filter(Boolean).slice(-3).join(" ");
         throw new Error("The cards could not be made. " + (lines || "worklaude stopped with an error."));

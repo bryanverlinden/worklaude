@@ -711,13 +711,26 @@ def trim_transparent(path, pad=28):
         im.crop((max(0, l - pad), max(0, t - pad), min(im.width, r + pad), min(im.height, b + pad))).save(path)
 
 
+ARTIFACT_URL = re.compile(r"https://claude\.ai/(code/)?artifact/[A-Za-z0-9-]+")
+HANDLE_RE = re.compile(r"@?[A-Za-z0-9._]{1,30}")
+
+
+def handle_arg(value):
+    """Alleen een gewone Instagram-handle: letters, cijfers, punt en underscore."""
+    value = value.strip()
+    if value and not HANDLE_RE.fullmatch(value):
+        raise argparse.ArgumentTypeError("use only letters, digits, dots and underscores, e.g. @yourname")
+    return value
+
+
 def copy_png_to_clipboard(path):
     """macOS: zet de PNG op het klembord. Met Universeel klembord plak je hem zo op je iPhone in een story."""
     if sys.platform != "darwin" or not path.endswith(".png"):
         return False
-    script = f'set the clipboard to (read (POSIX file "{path}") as «class PNGf»)'
-    return subprocess.run(["osascript", "-e", script], check=False,
-                          stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0
+    # het pad gaat als argument mee en wordt nooit in de AppleScript-tekst geplakt
+    script = ["on run argv", "set the clipboard to (read (POSIX file (item 1 of argv)) as «class PNGf»)", "end run"]
+    cmd = ["osascript"] + [part for line in script for part in ("-e", line)] + [os.path.abspath(path)]
+    return subprocess.run(cmd, check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0
 
 
 def period_window(key, today):
@@ -735,7 +748,7 @@ def main():
     ap = argparse.ArgumentParser(description="worklaude: story-kaarten en stickers van je Claude-workouts")
     ap.add_argument("--period", choices=["all"] + [k for k, *_ in PERIODS], default="all",
                     help="all = vandaag, gisteren en afgelopen 7 dagen")
-    ap.add_argument("--handle", default="")
+    ap.add_argument("--handle", default="", type=handle_arg, help="je Instagram-handle, bv. @jouwnaam")
     ap.add_argument("--out-dir", default=os.path.join(cs.OUT_DIR, "workout"))
     ap.add_argument("--only", choices=["cards", "stickers", "all"], default="all")
     ap.add_argument("--copy", type=int, choices=[1, 2, 3], help="zet sticker 1, 2 of 3 (afgelopen 7 dagen) op het klembord")
@@ -748,7 +761,7 @@ def main():
     url_file = os.path.join(cs.OUT_DIR, "workout", "artifact-url.txt")
     if args.remember_url:
         url = args.remember_url.strip()
-        if not re.fullmatch(r"https://claude\.ai/(code/)?artifact/[A-Za-z0-9-]+", url):
+        if not ARTIFACT_URL.fullmatch(url):
             print(f"ERROR: not a claude.ai artifact link: {url}")
             return
         os.makedirs(os.path.dirname(url_file), exist_ok=True)
@@ -828,8 +841,10 @@ def main():
         try:
             with open(url_file, encoding="utf-8") as f:
                 known = f.read().strip()
-            if known:
+            if ARTIFACT_URL.fullmatch(known):
                 print(f"Existing page: {known}")
+            elif known:
+                print("Warning: the remembered page link is not a claude.ai artifact link; a new page will be made.")
         except OSError:
             pass
     else:
